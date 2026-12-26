@@ -1,0 +1,29 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Delete account | Riodart</title><link rel="stylesheet" href="style.css"><link rel="icon" href="logo.png"></head><body><main><a href="/"><img src="logo.png" alt="Riodart"></a>
+<h1>Delete your Riodart account</h1>
+<p>This permanently removes your profile, answers, study history and leaderboard entry. It cannot be undone. Data saved on your phone goes when you uninstall the app.</p>
+<div id="login"><button id="google">Continue with Google</button>
+<input id="email" type="email" placeholder="Email" autocomplete="email" aria-label="Email">
+<input id="pass" type="password" placeholder="Password" autocomplete="current-password" aria-label="Password">
+<button id="signin">Sign in</button></div>
+<div id="del" hidden><p id="who"></p><button id="send">Email me a code</button>
+<input id="code" inputmode="numeric" maxlength="6" placeholder="6-digit code" aria-label="6-digit code">
+<button id="confirm">Delete my account forever</button></div>
+<p id="msg" role="status"></p>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+const sb=supabase.createClient("https://ctalzxvimtwftvvjgjcr.supabase.co","sb_publishable_0ImdX6-cKl8BbrD4XcbcwQ_PzfUvBgU");
+const $=id=>document.getElementById(id), say=t=>$("msg").textContent=t;
+const text={sent:"Code sent. Check your email and spam folder.",rate_limited:"Wait a minute and try again. The limit is 5 codes a day.",invalid_code:"That code is wrong.",expired:"That code expired. Request a new one.",too_many_attempts:"Too many tries. Request a new code.",error:"Something went wrong. Try again."};
+function show(s){$("login").hidden=!!s;$("del").hidden=!s;if(s)$("who").textContent="Signed in as "+s.user.email}
+sb.auth.getSession().then(({data})=>show(data.session));
+sb.auth.onAuthStateChange((_,s)=>show(s));
+$("google").onclick=()=>sb.auth.signInWithOAuth({provider:"google",options:{redirectTo:location.origin+"/delete-account"}});
+$("signin").onclick=async()=>{const{error}=await sb.auth.signInWithPassword({email:$("email").value.trim(),password:$("pass").value});say(error?"Sign-in failed. Check your email and password.":"")};
+async function call(btn,body){btn.disabled=true;say("Please wait…");
+ const{data,error}=await sb.functions.invoke("delete-account",{body});btn.disabled=false;
+ const s=error?"error":data.status;
+ if(s==="deleted"){await sb.auth.signOut({scope:"local"});$("login").hidden=$("del").hidden=true;say("Your account has been deleted.")}else say(text[s]||text.error)}
+$("send").onclick=()=>call($("send"),{action:"send"});
+$("confirm").onclick=()=>call($("confirm"),{action:"confirm",code:$("code").value.trim()});
+</script>
+<nav><a href="/">Riodart</a><a href="/privacy">Privacy policy</a><a href="/delete-account">Delete account</a></nav></main></body></html>
